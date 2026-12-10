@@ -1,166 +1,179 @@
 package helper.gsm.com.gsmhelpertool;
 
 import android.Manifest;
-import android.content.BroadcastReceiver;
-import android.content.Context;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.support.annotation.RequiresApi;
-import android.support.v4.app.ActivityCompat;
-import android.support.v7.app.AppCompatActivity;
-import android.util.Log;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
 
-import java.time.LocalDateTime;
-import java.util.Date;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
-import static android.content.Context.RECEIVER_NOT_EXPORTED;
-import static android.content.Context.RECEIVER_EXPORTED;
-
+/**
+ * Status screen. Sending and receiving don't need it (receivers in the manifest, version 2):
+ * it only shows what is missing (permission, GSM Modem, battery restriction), a test SMS and
+ * the activity log.
+ */
 public class MainActivity extends AppCompatActivity {
-    private final static Integer NOT_SUPPORTED_VERSION = 8;
-    private SMSSender smsSender;
-    private MySMSReceiver mySMSReceiver;
-    private IntentFilter intentFilter;
-    private IntentFilter intentFilterRec;
-    private IntentFilter smsLogFilter;
+
+    private static final int REQUEST_SMS = 1;
+    private static final String[] SMS_PERMISSIONS = {
+            Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS};
+
+    private TextView logView;
+    private boolean askedPermission;
+    private final SharedPreferences.OnSharedPreferenceChangeListener logListener =
+            (prefs, key) -> runOnUiThread(this::showLog);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        ActivityCompat.requestPermissions(MainActivity.this,
-                new String[]{android.Manifest.permission.ACCESS_WIFI_STATE,
-                        android.Manifest.permission.INTERNET,
-                        android.Manifest.permission.ACCESS_NETWORK_STATE,
-                        android.Manifest.permission.RECEIVE_SMS,
-                        android.Manifest.permission.READ_SMS,
-                        Manifest.permission.SEND_SMS},
-                1);
+        View scroll = findViewById(R.id.scroll);
+        ViewCompat.setOnApplyWindowInsetsListener(scroll, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, 0, bars.right, bars.bottom);
+            return insets;
+        });
 
-        smsSender = new SMSSender();
-        intentFilter = new IntentFilter("helper.gsm.com.gsmhelpertool");
-        smsLogFilter = new IntentFilter(getString(R.string.log_receiver));
+        logView = findViewById(R.id.editTextLog);
+        findViewById(R.id.clearLog).setOnClickListener(v -> ActivityLog.clear(this));
 
-        mySMSReceiver = new MySMSReceiver();
-        intentFilterRec = new IntentFilter("android.provider.Telephony.SMS_RECEIVED");
-
-        Button b1 = (Button) findViewById(R.id.button);
-        b1.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                EditText editText = (EditText) findViewById(R.id.editText);
-                String phone = editText.getText().toString();
-                
-                if (phone == null || phone.isEmpty()) {
-                    android.util.Log.e("MainActivity", "Phone number is empty");
-                    return;
-                }
-                
-                // Get message from editTextLog or use a default message
-                String message = "Test message from GSM Helper Tool";
-                
-                android.util.Log.d("MainActivity", "Sending SMS to: " + phone + " with message: " + message);
-                
-                Intent intent = new Intent();
-                intent.setAction("helper.gsm.com.gsmhelpertool");
-                intent.putExtra("phone", phone);
-                intent.putExtra("message", message);
-                
-                try {
-                    sendBroadcast(intent);
-                    android.util.Log.d("MainActivity", "Broadcast sent for sending SMS");
-                } catch (Exception e) {
-                    android.util.Log.e("MainActivity", "Error sending broadcast", e);
-                }
+        EditText phoneField = findViewById(R.id.editText);
+        findViewById(R.id.button).setOnClickListener(v -> {
+            String phone = phoneField.getText() == null ? "" : phoneField.getText().toString().trim();
+            if (phone.isEmpty()) {
+                Toast.makeText(this, R.string.test_no_phone, Toast.LENGTH_SHORT).show();
+            } else if (!hasSmsPermission()) {
+                requestSms();
+            } else {
+                SMSSender.send(this, phone, getString(R.string.test_message));
             }
         });
 
-
-        // For listening for incoming SMS (system broadcast)
-        // System broadcasts like SMS_RECEIVED require RECEIVER_EXPORTED
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(mySMSReceiver, intentFilterRec, RECEIVER_EXPORTED);
-        } else {
-            registerReceiver(mySMSReceiver, intentFilterRec);
-        }
-
-        // For internal logging
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(smsLogBroadcastReceiver, smsLogFilter, RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(smsLogBroadcastReceiver, smsLogFilter);
-        }
-
-        // for sending to the SmsSender
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(smsSender, intentFilter, RECEIVER_EXPORTED);
-                Log.d("MainActivity", "Registered SMSSender receiver with RECEIVER_EXPORTED");
-            } else {
-                registerReceiver(smsSender, intentFilter);
-                Log.d("MainActivity", "Registered SMSSender receiver without flag");
-            }
-        } catch (Exception e) {
-            Log.e("MainActivity", "Error registering SMSSender receiver", e);
+        if (savedInstanceState == null && !hasSmsPermission()) {
+            requestSms();
         }
     }
 
     @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        unregisterReceiver(smsSender);
-        unregisterReceiver(mySMSReceiver);
-        unregisterReceiver(smsLogBroadcastReceiver);
+    protected void onResume() {
+        super.onResume();
+        refresh();
+        showLog();
+        ActivityLog.prefs(this).registerOnSharedPreferenceChangeListener(logListener);
     }
 
-    private BroadcastReceiver smsLogBroadcastReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            // internet lost alert dialog method call from here...
+    @Override
+    protected void onPause() {
+        ActivityLog.prefs(this).unregisterOnSharedPreferenceChangeListener(logListener);
+        super.onPause();
+    }
 
-            try {
-                final Bundle bundle = intent.getExtras();
-                if (bundle == null) return;
-                
-                String phone = bundle.getString("phone");
-                String message = bundle.getString("message");
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        refresh();
+    }
 
-                String logMessage = "Received SMS from "
-                        + phone
-                        + " with content: ["
-                        + message
-                        + "]";
+    private void refresh() {
+        boolean sms = hasSmsPermission();
+        boolean permanentlyDenied = !sms && askedPermission
+                && !ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.SEND_SMS);
+        bind("perm", sms, R.string.perm_ok, R.string.perm_missing,
+                permanentlyDenied ? R.string.perm_settings : R.string.perm_allow,
+                permanentlyDenied ? v -> openAppSettings() : v -> requestSms());
 
-                // Use runOnUiThread to safely access UI elements
-                if (MainActivity.this != null && !MainActivity.this.isFinishing()) {
-                    MainActivity.this.runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            try {
-                                EditText editTextLog = (EditText) MainActivity.this.findViewById(R.id.editTextLog);
-                                if (editTextLog != null) {
-                                    editTextLog.append(
-                                            new Date().toString()
-                                                    + ": "
-                                                    + logMessage
-                                                    + "\n\n"
-                                    );
-                                }
-                            } catch (Exception e) {
-                                Log.e("MainActivity", "Error updating log", e);
-                            }
-                        }
-                    });
-                }
-            } catch (Exception e) {
-                Log.e("MainActivity", "Error in smsLogBroadcastReceiver", e);
+        boolean modemOutdated = GsmModemLink.isGsmModemOutdated(this);
+        bind("modem", GsmModemLink.isGsmModemInstalled(this) && !modemOutdated, R.string.modem_ok,
+                modemOutdated ? R.string.modem_outdated : R.string.modem_missing,
+                modemOutdated ? R.string.modem_update : R.string.modem_get, v -> open("market://details?id=" + GsmModemLink.GSM_MODEM_PACKAGE,
+                        "https://play.google.com/store/apps/details?id=" + GsmModemLink.GSM_MODEM_PACKAGE));
+
+        bind("battery", !batteryRestricted(), R.string.battery_ok, R.string.battery_missing,
+                R.string.battery_allow, v -> askBatteryExemption());
+    }
+
+    /** One status card: title with a check (ok) or warning, text, and a fix button when not ok. */
+    private void bind(String prefix, boolean ok, int okText, int missingText, int buttonText,
+                      View.OnClickListener fix) {
+        TextView title = findViewById(id(prefix + "Title"));
+        TextView text = findViewById(id(prefix + "Text"));
+        Button button = findViewById(id(prefix + "Button"));
+        title.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                title.getCompoundDrawablesRelative()[0], null,
+                ContextCompat.getDrawable(this, ok ? R.drawable.ic_check_circle : R.drawable.ic_warning), null);
+        text.setText(ok ? okText : missingText);
+        button.setVisibility(ok ? View.GONE : View.VISIBLE);
+        button.setText(buttonText);
+        button.setOnClickListener(fix);
+    }
+
+    private int id(String name) {
+        return getResources().getIdentifier(name, "id", getPackageName());
+    }
+
+    private void showLog() {
+        String log = ActivityLog.read(this);
+        logView.setText(TextUtils.isEmpty(log) ? getString(R.string.log_empty) : log.trim());
+    }
+
+    private boolean hasSmsPermission() {
+        for (String permission : SMS_PERMISSIONS) {
+            if (ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED) {
+                return false;
             }
         }
-    };
+        return true;
+    }
+
+    private void requestSms() {
+        askedPermission = true;
+        ActivityCompat.requestPermissions(this, SMS_PERMISSIONS, REQUEST_SMS);
+    }
+
+    private boolean batteryRestricted() {
+        PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+        return power != null && !power.isIgnoringBatteryOptimizations(getPackageName());
+    }
+
+    @SuppressWarnings("BatteryLife") // sideloaded tool that must react to SMS at any time
+    private void askBatteryExemption() {
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        }
+    }
+
+    private void openAppSettings() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
+    }
+
+    private void open(String url, String fallback) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fallback)));
+        }
+    }
 }

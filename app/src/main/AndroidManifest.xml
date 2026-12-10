@@ -1,23 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
-    <uses-permission android:name="android.permission.WRITE_SMS" />
-    <uses-permission android:name="android.permission.READ_SMS" />
-    
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <!-- Only to ask "don't restrict" (this app is not on Google Play). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <queries>
-        <!-- Specific apps you interact with, eg: -->
         <package android:name="com.gsmmodem" />
-        <!--
-             Specific intents you query for,
-             eg: for a custom share UI
-        -->
-        <intent>
-            <action android:name="android.intent.action.SEND" />
-        </intent>
     </queries>
 
     <application
@@ -27,7 +19,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
-        <activity 
+
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>
@@ -36,21 +29,30 @@
             </intent-filter>
         </activity>
 
-        <!--These background server are commented for api level 26 above-->
-        <!-- <receiver android:name=".MySMSReceiver">
+        <!-- Version 2: in the manifest, so both work while this app's screen is closed. -->
+
+        <!-- GSM Modem asks to send an SMS (explicit broadcast to this package). SMSSender only
+             accepts requests created by GSM Modem (see GsmModemLink). -->
+        <receiver
+            android:name=".SMSSender"
+            android:exported="true">
             <intent-filter>
-                <action android:name="android.provider.Telephony.SMS_RECEIVED"></action>
+                <action android:name="helper.gsm.com.gsmhelpertool" />
             </intent-filter>
         </receiver>
 
-        <receiver android:name=".SMSSender">
-            <intent-filter>
-                <action android:name="helper.gsm.com.gsmhelpertool"></action>
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+        <!-- Incoming SMS, only from the system (BROADCAST_SMS). -->
+        <receiver
+            android:name=".MySMSReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
-        </receiver> -->
+        </receiver>
 
+        <receiver
+            android:name=".SmsStatusReceiver"
+            android:exported="false" />
     </application>
-
 </manifest>

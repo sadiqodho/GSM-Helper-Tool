@@ -8,3 +8,9 @@
 /build
 /captures
 .externalNativeBuild
+
+# release signing (never commit)
+keystore.properties
+*.jks
+*.keystore
+/app/build

@@ -1,16 +1,8 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
-
+// Top-level build file. Same Android Gradle Plugin as GSM Modem.
 plugins {
-    id 'com.android.application' version '8.1.4' apply false
-}
-
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
+    id 'com.android.application' version '9.5.3' apply false
 }
 
 tasks.register('clean', Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }

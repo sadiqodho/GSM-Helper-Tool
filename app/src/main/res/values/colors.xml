@@ -1,6 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F51B5</color>
-    <color name="colorPrimaryDark">#303F9F</color>
-    <color name="colorAccent">#FF4081</color>
+    <!-- Material 3 palette from the logo green (#48A848). Dark values in values-night. -->
+    <color name="md_primary">#2E7D32</color>
+    <color name="md_onPrimary">#FFFFFF</color>
+    <color name="md_primaryContainer">#B7F0B1</color>
+    <color name="md_onPrimaryContainer">#002204</color>
+    <color name="md_secondary">#52634F</color>
+    <color name="md_onSecondary">#FFFFFF</color>
+    <color name="md_secondaryContainer">#D5E8CF</color>
+    <color name="md_onSecondaryContainer">#111F0F</color>
+    <color name="md_tertiary">#38656A</color>
+    <color name="md_onTertiary">#FFFFFF</color>
+    <color name="md_tertiaryContainer">#BCEBF0</color>
+    <color name="md_onTertiaryContainer">#002023</color>
+    <color name="md_error">#BA1A1A</color>
+    <color name="md_onError">#FFFFFF</color>
+    <color name="md_errorContainer">#FFDAD6</color>
+    <color name="md_onErrorContainer">#410002</color>
+    <color name="md_background">#F7FBF2</color>
+    <color name="md_onBackground">#181D17</color>
+    <color name="md_surface">#F7FBF2</color>
+    <color name="md_onSurface">#181D17</color>
+    <color name="md_surfaceVariant">#DEE5D8</color>
+    <color name="md_onSurfaceVariant">#424940</color>
+    <color name="md_outline">#72796F</color>
+    <color name="md_outlineVariant">#C2C9BD</color>
+    <color name="md_inverseSurface">#2D322C</color>
+    <color name="md_inverseOnSurface">#EEF2E9</color>
+    <color name="md_inversePrimary">#9CD69A</color>
+    <color name="md_surfaceContainerLowest">#FFFFFF</color>
+    <color name="md_surfaceContainerLow">#F1F5EC</color>
+    <color name="md_surfaceContainer">#EBEFE6</color>
+    <color name="md_surfaceContainerHigh">#E6E9E1</color>
+    <color name="md_surfaceContainerHighest">#E0E4DB</color>
+    <color name="splash_background_unused">#F7FBF2</color>
 </resources>

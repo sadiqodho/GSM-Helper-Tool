@@ -1,6 +1,45 @@
 <resources>
     <string name="app_name">GSM Helper Tool</string>
-    <string name="message">This Helper tool application will send SMS to GSM Modem (SMS) application for sending SMS to your sever. Keep this application active for background services.
-    </string>
-    <string name="log_receiver">ca.fourandahalfgiraffes.SmsLogger</string>
+    <string name="tagline">Sends and receives SMS for the GSM Modem app. It works in the background: you can close this screen.</string>
+
+    <string name="perm_title">SMS permission</string>
+    <string name="perm_ok">Allowed. The Helper Tool can send and receive SMS.</string>
+    <string name="perm_missing">Needed to send and receive SMS for GSM Modem.</string>
+    <string name="perm_allow">Allow</string>
+    <string name="perm_settings">Open app settings</string>
+
+    <string name="modem_title">GSM Modem app</string>
+    <string name="modem_ok">Installed. SMS from GSM Modem are sent by this phone.</string>
+    <string name="modem_missing">Not installed. Get GSM Modem from Google Play; it runs the SMS server.</string>
+    <string name="modem_get">Get GSM Modem</string>
+    <string name="modem_outdated">Update needed. This GSM Modem is too old for Helper Tool 2.0: its SMS are refused. Update GSM Modem on Google Play to version 8.8 or newer.</string>
+    <string name="modem_update">Update GSM Modem</string>
+    <string name="log_no_sim">Not sent to %1$s: the phone can\'t send SMS right now. Check the SIM card and mobile signal.</string>
+    <string name="log_refused_old_modem">Refused a send request: GSM Modem is too old. Update GSM Modem on Google Play (8.8 or newer).</string>
+
+    <string name="battery_title">Background</string>
+    <string name="battery_ok">Not restricted by battery saving.</string>
+    <string name="battery_missing">Battery saving may stop the Helper Tool in the background on some phones.</string>
+    <string name="battery_allow">Don\'t restrict</string>
+
+    <string name="test_title">Test SMS</string>
+    <string name="test_phone">Phone number</string>
+    <string name="test_send">Send test</string>
+    <string name="test_message">Test message from GSM Helper Tool</string>
+    <string name="test_no_phone">Enter a phone number first</string>
+
+    <string name="log_title">Activity</string>
+    <string name="log_empty">Nothing yet. Sent and received SMS appear here.</string>
+    <string name="log_clear">Clear</string>
+
+    <string name="log_sent">Sent to %1$s</string>
+    <string name="log_delivered">Delivered to %1$s</string>
+    <string name="log_send_failed">Not sent to %1$s: %2$s</string>
+    <string name="log_send_error">Not sent to %1$s: %2$s</string>
+    <string name="log_no_permission">Not sent to %1$s: SMS permission missing</string>
+    <string name="log_bad_request">Ignored a send request without phone number or text</string>
+    <string name="log_refused">Refused a send request from %1$s (only GSM Modem may send)</string>
+    <string name="log_unknown_app">an unknown app</string>
+    <string name="log_received">SMS from %1$s passed to GSM Modem</string>
+    <string name="log_received_no_modem">SMS from %1$s not passed on: GSM Modem is not installed</string>
 </resources>
